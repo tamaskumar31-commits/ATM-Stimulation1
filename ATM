@@ -1,0 +1,162 @@
+from datetime import datetime
+
+
+def fmt(amount):
+    return f"Rs.{amount:,.2f}"
+
+
+def now():
+    return datetime.now().strftime("%d %b %Y, %I:%M %p")
+
+
+class ATM:
+    def __init__(self, account_holder, account_number, balance=10000.0):
+        self.account_holder = account_holder
+        self.account_number = account_number
+        self.balance = balance
+        self.transactions = []
+
+    def display_balance(self):
+        print("\n" + "="*40)
+        print(f"  Account Holder : {self.account_holder}")
+        print(f"  Account Number : {self.account_number}")
+        print(f"  Available Balance : {fmt(self.balance)}")
+        print("="*40)
+
+    def deposit(self, amount, note=""):
+        if amount <= 0:
+            print("  [Error] Amount must be greater than zero.")
+            return
+        if amount > 500000:
+            print("  [Error] Maximum single deposit is Rs.5,00,000.")
+            return
+        self.balance += amount
+        self.transactions.append({
+            "type": "Deposit",
+            "amount": amount,
+            "note": note,
+            "time": now(),
+            "balance": self.balance
+        })
+        print(f"\n  [Success] Deposited {fmt(amount)} successfully.")
+        print(f"  New Balance: {fmt(self.balance)}")
+
+    def withdraw(self, amount, note=""):
+        if amount <= 0:
+            print("  [Error] Amount must be greater than zero.")
+            return
+        if amount > self.balance:
+            print(f"  [Error] Insufficient balance. Available: {fmt(self.balance)}")
+            return
+        if amount > 50000:
+            print("  [Error] Maximum single withdrawal is Rs.50,000.")
+            return
+        self.balance -= amount
+        self.transactions.append({
+            "type": "Withdrawal",
+            "amount": amount,
+            "note": note,
+            "time": now(),
+            "balance": self.balance
+        })
+        print(f"\n  [Success] Withdrew {fmt(amount)} successfully.")
+        print(f"  New Balance: {fmt(self.balance)}")
+
+    def statement(self, filter_type="all"):
+        print("\n" + "="*55)
+        print("           TRANSACTION STATEMENT")
+        print("="*55)
+
+        filtered = [t for t in self.transactions
+                    if filter_type == "all" or t["type"].lower() == filter_type.lower()]
+
+        if not filtered:
+            print("  No transactions found.")
+        else:
+            total_dep = sum(t["amount"] for t in self.transactions if t["type"] == "Deposit")
+            total_wd  = sum(t["amount"] for t in self.transactions if t["type"] == "Withdrawal")
+            net = total_dep - total_wd
+
+            print(f"  Total Deposited  : {fmt(total_dep)}")
+            print(f"  Total Withdrawn  : {fmt(total_wd)}")
+            sign = "+" if net >= 0 else ""
+            print(f"  Net Change       : {sign}{fmt(net)}")
+            print("-"*55)
+            print(f"  {'#':<4} {'Type':<12} {'Amount':>12} {'Balance':>12}  Note")
+            print("-"*55)
+            for i, t in enumerate(reversed(filtered), 1):
+                sign = "+" if t["type"] == "Deposit" else "-"
+                note_str = f"  {t['note']}" if t["note"] else ""
+                print(f"  {i:<4} {t['type']:<12} {sign}{fmt(t['amount']):>11} {fmt(t['balance']):>12}{note_str}")
+                print(f"       {t['time']}")
+            print("-"*55)
+
+        print(f"  Current Balance  : {fmt(self.balance)}")
+        print("="*55)
+
+
+def get_amount(prompt):
+    try:
+        val = float(input(prompt))
+        return val
+    except ValueError:
+        print("  [Error] Invalid amount. Please enter a number.")
+        return None
+
+
+def main():
+    print("\n" + "="*40)
+    print("       Welcome to Python ATM")
+    print("="*40)
+
+    atm = ATM(account_holder="Arjun Kumar", account_number="**** **** 4821", balance=10000.0)
+
+    menu = """
+  ---------------------------
+   1. Check Balance
+   2. Deposit Money
+   3. Withdraw Money
+   4. View Statement
+   5. View Deposits Only
+   6. View Withdrawals Only
+   7. Exit
+  ---------------------------
+  Enter choice: """
+
+    while True:
+        choice = input(menu).strip()
+
+        if choice == "1":
+            atm.display_balance()
+
+        elif choice == "2":
+            amt = get_amount("  Enter deposit amount: Rs.")
+            if amt is not None:
+                note = input("  Note (optional): ").strip()
+                atm.deposit(amt, note)
+
+        elif choice == "3":
+            amt = get_amount("  Enter withdrawal amount: Rs.")
+            if amt is not None:
+                note = input("  Note (optional): ").strip()
+                atm.withdraw(amt, note)
+
+        elif choice == "4":
+            atm.statement(filter_type="all")
+
+        elif choice == "5":
+            atm.statement(filter_type="Deposit")
+
+        elif choice == "6":
+            atm.statement(filter_type="Withdrawal")
+
+        elif choice == "7":
+            print("\n  Thank you for using Python ATM. Goodbye!\n")
+            break
+
+        else:
+            print("  [Error] Invalid choice. Please enter 1-7.")
+
+
+if __name__ == "__main__":
+    main()
